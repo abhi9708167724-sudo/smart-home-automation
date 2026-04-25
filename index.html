@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aura SmartHome | AI Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- React & Babel for single-file implementation -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Animation & Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        :root {
+            --sleek-bg: #F0F2F5;
+            --sleek-sidebar: #0F172A;
+            --sleek-main: #F8FAFC;
+            --sleek-text: #1E293B;
+            --sleek-muted: #64748B;
+            --sleek-primary: #6366F1;
+            --sleek-secondary: #A855F7;
+            --sleek-success: #22C55E;
+            --sleek-border: #E2E8F0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--sleek-bg);
+            color: var(--sleek-text);
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .sleek-card {
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            border: 1px solid var(--sleek-border);
+        }
+
+        .ai-gradient {
+            background: linear-gradient(135deg, var(--sleek-primary) 0%, var(--sleek-secondary) 100%);
+            color: white;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 500;
+            opacity: 0.7;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background: rgba(255, 255, 255, 0.1);
+            opacity: 1;
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- UI COMPONENTS ---
+
+        const Icon = ({ name, size = 20, className = "" }) => {
+            useEffect(() => {
+                lucide.createIcons();
+            }, [name]);
+            return <i data-lucide={name} style={{ width: size, height: size }} className={className}></i>;
+        };
+
+        const DeviceCard = ({ device, onToggle, onValueChange }) => {
+            const isOn = device.status === 'on' || device.status === 'idle';
+            const iconMap = { light: 'lightbulb', thermostat: 'thermometer', security: 'shield', media: 'music' };
+
+            return (
+                <div className="sleek-card p-6 flex flex-col gap-6 transition-all hover:-translate-y-1 hover:shadow-xl group">
+                    <div className="flex justify-between items-start">
+                        <div className="flex items-center gap-4">
+                            <div className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-colors ${
+                                isOn ? 'bg-[var(--sleek-primary)] text-white shadow-lg' : 'bg-[var(--sleek-main)] text-[var(--sleek-muted)]'
+                            }`}>
+                                <Icon name={iconMap[device.type]} size={24} />
+                            </div>
+                            <div>
+                                <span className="text-[10px] font-bold text-[var(--sleek-muted)] uppercase tracking-widest">{device.room}</span>
+                                <h3 className="font-semibold text-[var(--sleek-sidebar)]">{device.name}</h3>
+                            </div>
+                        </div>
+                        <button 
+                            onClick={() => onToggle(device.id)}
+                            className={`w-12 h-7 rounded-full relative transition-colors ${isOn ? 'bg-[var(--sleek-success)]' : 'bg-slate-200'}`}
+                        >
+                            <div className={`absolute top-1 left-1 w-5 h-5 bg-white rounded-full shadow-sm transition-transform ${isOn ? 'translate-x-5' : 'translate-x-0'}`} />
+                        </button>
+                    </div>
+
+                    {device.type === 'thermostat' ? (
+                        <div className="flex flex-col items-center py-4 bg-[var(--sleek-main)] rounded-2xl">
+                            <span className="text-3xl font-bold text-[var(--sleek-sidebar)]">{device.value}°</span>
+                            <span className="text-[10px] font-bold text-[var(--sleek-muted)] uppercase">Target</span>
+                            <input 
+                                type="range" min="16" max="30" value={device.value}
+                                onChange={(e) => onValueChange(device.id, parseInt(e.target.value))}
+                                className="w-[80%] mt-4 h-1 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-[var(--sleek-primary)]"
+                            />
+                        </div>
+                    ) : device.value !== undefined ? (
+                        <div className="space-y-4">
+                            <div className="flex justify-between text-xs font-bold text-[var(--sleek-muted)] uppercase">
+                                <span>Intensity</span>
+                                <span>{device.value}%</span>
+                            </div>
+                            <input 
+                                type="range" value={device.value}
+                                onChange={(e) => onValueChange(device.id, parseInt(e.target.value))}
+                                className="w-full h-1 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-[var(--sleek-primary)]"
+                            />
+                        </div>
+                    ) : (
+                        <div className="text-xs font-bold text-[var(--sleek-muted)] mt-2">SYSTEM ACTIVE</div>
+                    )}
+                </div>
+            );
+        };
+
+        // --- MAIN APPLICATION ---
+
+        const App = () => {
+            const [devices, setDevices] = useState([
+                { id: '1', name: 'Main Ceiling', type: 'light', status: 'on', value: 80, room: 'Living Room' },
+                { id: '2', name: 'Mood Strip', type: 'light', status: 'off', value: 0, room: 'Living Room' },
+                { id: '3', name: 'Climate Control', type: 'thermostat', status: 'on', value: 22, room: 'Living Room' },
+                { id: '4', name: 'Reading Lamp', type: 'light', status: 'off', value: 0, room: 'Bedroom' }
+            ]);
+            const [activeRoom, setActiveRoom] = useState('All');
+            const [messages, setMessages] = useState([{ role: 'ai', text: 'Welcome to AURA OS. All systems operational.' }]);
+            const [input, setInput] = useState('');
+
+            const handleToggle = (id) => {
+                setDevices(devices.map(d => d.id === id ? { ...d, status: d.status === 'on' ? 'off' : 'on' } : d));
+            };
+
+            const handleValueChange = (id, value) => {
+                setDevices(devices.map(d => d.id === id ? { ...d, value } : d));
+            };
+
+            const handleSend = (e) => {
+                e.preventDefault();
+                if (!input.trim()) return;
+                const userMsg = input.toLowerCase();
+                setMessages(prev => [...prev, { role: 'user', text: input }]);
+                setInput('');
+
+                // Simple Logic Simulating AI for individual file
+                setTimeout(() => {
+                    let response = "I'm not connected to the live AI API in this local file yet, but I can see your devices are ready!";
+                    if (userMsg.includes('light')) response = "Processing light control... Systems optimized.";
+                    if (userMsg.includes('temp')) response = "Adjusting climate parameters for maximum efficiency.";
+                    setMessages(prev => [...prev, { role: 'ai', text: response }]);
+                }, 800);
+            };
+
+            const filteredDevices = activeRoom === 'All' ? devices : devices.filter(d => d.room === activeRoom);
+
+            return (
+                <div className="flex h-screen bg-[var(--sleek-main)]">
+                    {/* Sidebar */}
+                    <aside className="w-[260px] bg-[var(--sleek-sidebar)] text-white p-10 flex flex-col gap-8 flex-shrink-0">
+                        <div className="text-2xl font-bold tracking-tight">AURA <span className="text-[var(--sleek-primary)] font-black">OS</span></div>
+                        <nav className="flex flex-col gap-2">
+                            <div className="nav-item active"><Icon name="layout-grid" size={18}/>Dashboard</div>
+                            <div className="nav-item"><Icon name="wind" size={18}/>Rooms</div>
+                            <div className="nav-item"><Icon name="sun" size={18}/>Climate</div>
+                            <div className="nav-item"><Icon name="cpu" size={18}/>AI Hub</div>
+                        </nav>
+                        <div className="mt-auto p-5 bg-white/5 rounded-2xl border border-white/5">
+                            <div className="text-[12px] opacity-60 mb-1 uppercase font-bold tracking-wider">Outside Weather</div>
+                            <div className="text-lg font-medium">68°F Partly Cloudy</div>
+                        </div>
+                    </aside>
+
+                    {/* Content */}
+                    <main className="flex-1 overflow-y-auto p-10 flex flex-col gap-8">
+                        <header className="flex justify-between items-center">
+                            <div>
+                                <h1 className="text-3xl font-semibold text-[var(--sleek-sidebar)] tracking-tight">Welcome home</h1>
+                                <p className="text-[var(--sleek-muted)]">AURA has optimized your energy levels for the evening.</p>
+                            </div>
+                            <div className="ai-chip ai-gradient px-4 py-2 rounded-full text-[10px] font-bold shadow-lg flex items-center gap-2">
+                                <div className="w-2 h-2 rounded-full bg-white animate-pulse" /> AI ANALYTICS ACTIVE
+                            </div>
+                        </header>
+
+                        {/* Device Grid */}
+                        <section className="flex flex-col gap-6">
+                            <div className="flex justify-between items-center">
+                                <h2 className="text-lg font-semibold text-[var(--sleek-sidebar)]">Device Controls</h2>
+                                <div className="flex gap-2 p-1 bg-white rounded-xl border border-[var(--sleek-border)]">
+                                    {['All', 'Living Room', 'Bedroom'].map(room => (
+                                        <button 
+                                            key={room} onClick={() => setActiveRoom(room)}
+                                            className={`px-4 py-1.5 rounded-lg text-xs font-semibold ${activeRoom === room ? 'bg-[var(--sleek-primary)] text-white shadow-md' : 'text-[var(--sleek-muted)]'}`}
+                                        >
+                                            {room}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                {filteredDevices.map(d => <DeviceCard key={d.id} device={d} onToggle={handleToggle} onValueChange={handleValueChange} />)}
+                            </div>
+                        </section>
+
+                        {/* AI Chat Area */}
+                        <section className="mt-4 flex flex-col gap-4">
+                            <h2 className="text-lg font-semibold text-[var(--sleek-sidebar)]">Nexus Command</h2>
+                            <div className="sleek-card flex flex-col h-[350px] overflow-hidden">
+                                <div className="flex-1 overflow-y-auto p-6 space-y-4">
+                                    {messages.map((m, i) => (
+                                        <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                                            <div className={`max-w-[80%] p-4 rounded-2xl text-sm ${m.role === 'user' ? 'bg-[var(--sleek-primary)] text-white' : 'bg-slate-100'}`}>
+                                                {m.text}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                                <form onSubmit={handleSend} className="p-4 border-t bg-slate-50 flex gap-2">
+                                    <input 
+                                        value={input} onChange={(e) => setInput(e.target.value)}
+                                        className="flex-1 px-4 py-2 rounded-xl border-none focus:ring-2 focus:ring-[var(--sleek-primary)] text-sm"
+                                        placeholder="Type a command..."
+                                    />
+                                    <button className="bg-[var(--sleek-sidebar)] text-white px-4 py-2 rounded-xl text-sm font-bold">SEND</button>
+                                </form>
+                            </div>
+                        </section>
+                    </main>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
